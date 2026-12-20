@@ -1,0 +1,28 @@
+[package]
+name = "perimeter"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+    "std", "default_app", "bevy_winit", "bevy_window", "bevy_render",
+    "bevy_core_pipeline", "bevy_pbr", "bevy_light", "bevy_mesh",
+    "bevy_image", "bevy_shader", "bevy_material", "bevy_camera",
+    "bevy_color", "keyboard", "mouse", "touch",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["multi_threaded", "x11", "png"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["webgpu", "web"] }
+wasm-bindgen = "=0.2.130"
+
+[profile.dev]
+debug = 0
+
+[profile.web]
+inherits = "release"
+opt-level = "s"
+strip = "debuginfo"

@@ -1,0 +1,33 @@
+:root{color-scheme:dark;--yellow:#ffdb18;--pad:clamp(16px,3vw,48px)}
+*{box-sizing:border-box}
+body{margin:0;background:#131517;color:#f2f2ec;font:600 12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;user-select:none;overflow:hidden}
+main,#loading{position:fixed;inset:0}
+canvas{display:block;outline:none;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:start;pointer-events:none}
+header{top:max(var(--pad),env(safe-area-inset-top))}
+footer{bottom:max(var(--pad),env(safe-area-inset-bottom));align-items:end}
+nav{display:flex;gap:10px;pointer-events:auto}
+button,kbd{font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;background:#131517aa;border:1px solid #696b6b}
+button{min-height:44px;padding:0 14px;cursor:pointer}
+svg{vertical-align:middle}
+#fullscreen{width:44px;padding:0}
+button:hover,button:focus-visible{color:#131517;background:var(--yellow)}
+kbd{padding:3px 6px;margin-right:3px}
+h1,h2,strong{font:900 clamp(26px,3vw,46px)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.035em;margin:0;transform:scaleX(.8);transform-origin:left}
+.sub,.readout,.meta{color:#b8bab7;letter-spacing:.15em;font-size:11px}
+.sub,.meta{margin-top:12px}
+i,.stripe{display:inline-block;width:40px;height:11px;vertical-align:middle;transform:skew(-24deg);background:repeating-linear-gradient(90deg,var(--yellow) 0 5px,transparent 5px 9px);margin:0 6px 2px 2px}
+.readout{text-align:right}
+strong{display:block;color:var(--yellow);transform-origin:right;margin-top:4px;font-variant-numeric:tabular-nums}
+b{margin:0 .65em;color:#8a8c8b}
+.touch{display:none}
+#loading{display:grid;place-content:center;text-align:center;background:#131517;justify-items:center;padding:20px;z-index:1}
+#loading h2{transform-origin:center;margin:16px 0 0}
+#details{max-width:42em;text-transform:none;font-size:14px;letter-spacing:normal;color:#c4c6c7}
+[hidden]{display:none!important}
+@media(pointer:coarse),(max-width:680px){.desktop{display:none}.touch{display:block}body{font-size:11px}.meta,.sub,.readout{font-size:10px}}
+@media(max-width:400px){b{margin:0}.touch{font-size:10px;letter-spacing:.04em}.meta{letter-spacing:.05em}}
+@media(max-height:480px){:root{--pad:14px}.touch{max-width:132px}.touch b{display:block;height:2px;visibility:hidden}.meta{letter-spacing:.04em}.sub{margin-top:6px}}
+
+@media(max-width:380px){h1{font-size:21px}#install{padding:0 7px}.meta{max-width:176px}.readout{font-size:9px}}
