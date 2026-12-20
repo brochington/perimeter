@@ -1,5 +1,6 @@
 //! The first encounter. All distances are mesh coordinates (two per catalog unit).
-mod contact;
+pub(crate) mod contact;
+use crate::construction::{Kind, Workshop, damage};
 pub mod stress;
 
 use crate::rotation::{BaseRotation, rotate};
@@ -36,21 +37,23 @@ const BREACH_DAMAGE: u32 = 20;
 const MUZZLE: f32 = 3.69;
 const ROUND_RANGE: f32 = 24.;
 const ROUND_SPEED: f32 = 21.;
-const DRONE_SPEED: f32 = 1.35;
+const DRONE_SPEED: f32 = 2.2;
 pub const TRACK: f32 = 14.;
-const SPAWN_RADIUS: f32 = 8.25;
+const SPAWN_RADIUS: f32 = 12.5;
 
 pub struct Combat;
 
 impl Plugin for Combat {
     fn build(&self, app: &mut App) {
         app.init_resource::<Encounter>()
+            .init_resource::<Workshop>()
             .init_resource::<stress::Metrics>()
             .add_systems(Startup, setup)
             .add_systems(
                 FixedUpdate,
                 (
                     restart,
+                    stage.run_if(ready),
                     rotate.run_if(can_aim),
                     (
                         stress::start_timer,
@@ -58,6 +61,7 @@ impl Plugin for Combat {
                         fire,
                         travel,
                         contact::resolve,
+                        damage::collect,
                         finish,
                     )
                         .chain()
@@ -89,6 +93,7 @@ pub struct Encounter {
     spawned: u32,
     cooldown: u8,
     replay: bool,
+    pub rebuild: bool,
 }
 
 impl Default for Encounter {
@@ -103,6 +108,7 @@ impl Default for Encounter {
             cooldown: 0,
             tracking: 0.,
             replay: false,
+            rebuild: false,
         }
     }
 }
@@ -184,36 +190,57 @@ fn setup(mut commands: Commands, mut game: ResMut<Encounter>) {
         stress::populate(&mut commands);
         game.phase = Phase::Live;
     } else {
-        opening(&mut commands, &mut game);
+        opening(&mut commands, &mut game, 0.);
     }
 }
 
-fn opening(commands: &mut Commands, game: &mut Encounter) {
+fn opening(commands: &mut Commands, game: &mut Encounter, extra: f32) {
     for (bearing, radius) in OPENING {
-        launch(commands, game, bearing, radius);
+        launch(commands, game, bearing, radius + 4.25 + extra);
     }
 }
 
-type WaveEntity = Or<(With<Motion>, With<Burst>)>;
+fn ready(game: Res<Encounter>) -> bool {
+    game.phase == Phase::Ready
+}
+fn stage(workshop: Res<Workshop>, mut drones: Query<(&Drone, &mut Motion)>) {
+    for (drone, mut body) in &mut drones {
+        let (bearing, radius) = OPENING[drone.id as usize];
+        let p = direction(bearing) * (radius + 4.25 + (workshop.radius - 8.).max(0.));
+        body.pos = p;
+        body.prev = p;
+    }
+}
+
+type WaveEntity = Or<(With<Motion>, With<Burst>, With<damage::Scrap>)>;
 
 fn restart(
     mut commands: Commands,
     mut game: ResMut<Encounter>,
     mut rotation: ResMut<BaseRotation>,
     old: Query<Entity, WaveEntity>,
+    mut workshop: ResMut<Workshop>,
 ) {
-    if !game.replay {
+    if !game.replay && !game.rebuild {
         return;
     }
     for entity in &old {
         commands.entity(entity).despawn();
     }
     *rotation = BaseRotation::default();
+    if game.rebuild {
+        workshop.bonus += workshop.salvaged;
+    }
+    workshop.restore();
     *game = Encounter {
-        phase: Phase::Live,
+        phase: if game.rebuild {
+            Phase::Ready
+        } else {
+            Phase::Live
+        },
         ..default()
     };
-    opening(&mut commands, &mut game);
+    opening(&mut commands, &mut game, (workshop.radius - 8.).max(0.));
 }
 
 fn launch(commands: &mut Commands, game: &mut Encounter, bearing: f32, radius: f32) {
@@ -228,13 +255,18 @@ fn launch(commands: &mut Commands, game: &mut Encounter, bearing: f32, radius: f
     game.spawned += 1;
 }
 
-fn spawn(mut commands: Commands, mut game: ResMut<Encounter>) {
+fn spawn(mut commands: Commands, mut game: ResMut<Encounter>, workshop: Res<Workshop>) {
     if game.stress || game.spawned >= TOTAL {
         return;
     }
     let (tick, bearing) = LANES[game.spawned as usize - OPENING.len()];
     if game.tick >= tick {
-        launch(&mut commands, &mut game, bearing, SPAWN_RADIUS);
+        launch(
+            &mut commands,
+            &mut game,
+            bearing,
+            SPAWN_RADIUS + (workshop.radius - 8.).max(0.),
+        );
     }
 }
 
@@ -243,12 +275,42 @@ fn fire(
     mut game: ResMut<Encounter>,
     rotation: Res<BaseRotation>,
     drones: Query<(&Motion, &Drone)>,
+    workshop: Res<Workshop>,
 ) {
     if game.stress {
         return;
     }
     game.cooldown = game.cooldown.saturating_sub(1);
     let forward = direction(rotation.bearing());
+    if game.tick.is_multiple_of(10) {
+        for part in workshop.layout.parts.iter().filter(|p| p.kind == Kind::Gun) {
+            let origin = forward.rotate(part.center());
+            let axis = forward.rotate(part.dir.as_vec2());
+            let target = drones
+                .iter()
+                .filter_map(|(body, drone)| {
+                    let offset = body.pos - origin;
+                    let distance = offset.length();
+                    (distance < ROUND_RANGE && axis.angle_to(offset).abs() < TRACK.to_radians())
+                        .then_some((distance, drone.id, offset.normalize_or_zero()))
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            if let Some((_, _, aim)) = target {
+                commands.spawn((
+                    Round {
+                        remaining: ROUND_RANGE,
+                        id: part.id,
+                    },
+                    Motion::new(origin, aim * ROUND_SPEED),
+                ));
+                commands.spawn(Burst {
+                    pos: origin,
+                    age: 0,
+                    kind: Impact::Fire,
+                });
+            }
+        }
+    }
     let closest = drones
         .iter()
         .filter_map(|(motion, drone)| {
@@ -269,7 +331,7 @@ fn fire(
         commands.spawn((
             Round {
                 remaining: ROUND_RANGE,
-                id: game.tick,
+                id: 0,
             },
             Motion::new(pos, axis * ROUND_SPEED),
         ));

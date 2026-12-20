@@ -8,7 +8,7 @@ const DRONE: f32 = 0.48;
 const ROUND: f32 = 0.105;
 const CELL: f32 = 1.5;
 
-fn impact(offset: Vec2, step: Vec2, radius: f32) -> Option<f32> {
+pub(crate) fn impact(offset: Vec2, step: Vec2, radius: f32) -> Option<f32> {
     let c = offset.length_squared() - radius * radius;
     if c <= 0. {
         return Some(0.);
@@ -30,6 +30,7 @@ struct Contact {
     time: f32,
     drone: Entity,
     drone_id: u32,
+    part: Option<u32>,
     round: Option<Entity>,
     round_id: u32,
 }
@@ -51,6 +52,7 @@ pub(super) fn resolve(
     mut rounds: Query<(Entity, &mut Motion, &mut Round), Without<Drone>>,
     mut contacts: Local<Contacts>,
     mut stats: ResMut<stress::Metrics>,
+    (mut tower, rotation): (ResMut<Workshop>, Res<BaseRotation>),
 ) {
     let start = Instant::now();
     let Contacts { cells, hits } = &mut *contacts;
@@ -66,11 +68,24 @@ pub(super) fn resolve(
             .entry(cell(body.prev))
             .or_default()
             .push((entity, *body, drone.id));
+        for (time, id) in
+            damage::contacts(&tower.layout, tower.radius, body.prev, body.pos, &rotation)
+        {
+            hits.push(Contact {
+                time,
+                drone: entity,
+                drone_id: drone.id,
+                part: Some(id),
+                round: None,
+                round_id: u32::MAX - 1,
+            });
+        }
         if let Some(time) = impact(body.prev, delta, CORE + DRONE) {
             hits.push(Contact {
                 time,
                 drone: entity,
                 drone_id: drone.id,
+                part: None,
                 round: None,
                 round_id: u32::MAX,
             });
@@ -94,6 +109,7 @@ pub(super) fn resolve(
                             time,
                             drone,
                             drone_id,
+                            part: None,
                             round: Some(projectile),
                             round_id: round.id,
                         });
@@ -109,6 +125,7 @@ pub(super) fn resolve(
             .total_cmp(&b.time)
             .then(a.round_id.cmp(&b.round_id))
             .then(a.drone_id.cmp(&b.drone_id))
+            .then(a.part.cmp(&b.part))
     });
     for hit in hits.iter() {
         let (_, body, mut drone) = drones.get_mut(hit.drone).unwrap();
@@ -128,6 +145,13 @@ pub(super) fn resolve(
             } else {
                 Impact::Hit
             }
+        } else if let Some(id) = hit.part {
+            if !tower.strike(id) {
+                continue;
+            }
+            game.kills += 1;
+            drone.hp = 0;
+            Impact::Kill
         } else {
             drone.hp = 0;
             if !game.stress {
@@ -141,6 +165,11 @@ pub(super) fn resolve(
                 age: 0,
                 kind,
             });
+        }
+    }
+    if !tower.layout.parts.is_empty() {
+        for scrap in tower.debris((rotation.bearing() - 90.).to_radians()) {
+            commands.spawn(scrap);
         }
     }
     for (entity, mut body, mut drone) in &mut drones {

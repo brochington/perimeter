@@ -4,9 +4,9 @@ use bevy::{
     prelude::*,
 };
 
-// At maximum zoom even the outermost drone stays inside the short edge.
-const NEAR: f32 = 0.88;
-const FAR: f32 = 1.8;
+// Scale 1 shows a 32-unit short edge. Zoom in for precise socket placement.
+const NEAR: f32 = 0.5;
+const FAR: f32 = 3.5;
 const RESPONSE: f32 = 18.;
 
 #[derive(Resource)]
@@ -53,8 +53,8 @@ pub fn setup(mut commands: Commands) {
         DebandDither::Disabled,
         Projection::Orthographic(OrthographicProjection {
             scaling_mode: ScalingMode::AutoMin {
-                min_width: 20.,
-                min_height: 20.,
+                min_width: 32.,
+                min_height: 32.,
             },
             ..OrthographicProjection::default_3d()
         }),
@@ -64,6 +64,7 @@ pub fn setup(mut commands: Commands) {
 
 pub fn update(
     game: Res<crate::combat::Encounter>,
+    workshop: Res<crate::construction::Workshop>,
     time: Res<Time>,
     mut zoom: ResMut<Zoom>,
     mut camera: Single<&mut Projection>,
@@ -77,7 +78,12 @@ pub fn update(
     #[cfg(not(target_arch = "wasm32"))]
     let fit = 1.;
     if let Projection::Orthographic(lens) = &mut **camera {
-        lens.scale = zoom.scale * if game.stress { 3. } else { fit };
+        #[cfg(target_arch = "wasm32")]
+        {
+            lens.viewport_origin.y = crate::web::perimeterOrigin();
+        }
+        let framing = (workshop.radius + 5.).max(16.) / 16.;
+        lens.scale = zoom.scale * if game.stress { 1.875 } else { fit * framing };
     }
 }
 
@@ -109,7 +115,7 @@ mod tests {
         lens.pinch(0.01);
         assert_eq!(lens.target, NEAR);
         assert_eq!(lens.scale, lens.target);
-        assert!(lens.scale * 10. > 8.25 + 0.48);
+        assert!(lens.scale * 16. > 4.54);
         lens.pinch(100.);
         assert_eq!(lens.scale, FAR);
     }

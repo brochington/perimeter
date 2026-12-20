@@ -1,5 +1,6 @@
 use crate::{
     combat::{Encounter, Phase, TOTAL, stress},
+    construction::{Workshop, editor::Editor},
     rotation::{BaseRotation, Steering},
 };
 use bevy::prelude::*;
@@ -30,7 +31,7 @@ pub struct Readout {
 }
 
 pub fn update(
-    game: Res<Encounter>,
+    (game, shop, editor): (Res<Encounter>, Res<Workshop>, Res<Editor>),
     (rotation, steering): (Res<BaseRotation>, Res<Steering>),
     time: Res<Time<Real>>,
     fixed: Res<Time<Fixed>>,
@@ -70,6 +71,22 @@ pub fn update(
     #[cfg(target_arch = "wasm32")]
     {
         crate::web::perimeterFrame(bearing, zoom.target);
+        if editor.is_changed() || shop.is_changed() {
+            let hint = editor.hint(&shop);
+            let flags = u32::from(hint.is_ok())
+                | (u32::from(!shop.history.is_empty()) << 1)
+                | (u32::from(!shop.redo.is_empty()) << 2)
+                | (u32::from(editor.remove) << 3);
+            crate::web::perimeterWorkshop(
+                editor.open,
+                editor.index as u32,
+                shop.credits(),
+                shop.layout.parts.len() as u32,
+                shop.salvaged,
+                hint.unwrap_or_else(|msg| msg),
+                flags,
+            );
+        }
         if game.is_changed() {
             crate::web::perimeterHud(state, action, game.hp, game.kills, game.resolved(), TOTAL);
         }
@@ -93,6 +110,24 @@ pub fn update(
             ));
         }
         text.push_str(&format!("\n[ENTER]  {action}"));
+        if !game.stress {
+            text.push_str(&format!(
+                "\n{} parts   /   {} scrap",
+                shop.layout.parts.len(),
+                shop.salvaged
+            ));
+            if matches!(game.phase, Phase::Ready | Phase::Lost | Phase::Clear) {
+                text.push_str("\n[B] Build");
+            }
+            if editor.open {
+                let (name, price, hp) = editor.kind().stats();
+                text = format!(
+                    "BUILD   /   {} CR\n[1] Beam    [2] Long\n[3] Elbow   [4] T-joint\n[5] Cross   [6] Reinforced\n[7] Armor   [8] Gun\n\n{name}   {price} CR   {hp} HP\n{}\nClick socket or [N] next\n[Q] Turn   [X] Remove mode\n[Space] Confirm\n[Z] Undo   [Y] Redo\n[B] Done   [Enter] Start",
+                    shop.credits(),
+                    editor.hint(&shop).unwrap_or_else(|msg| msg)
+                );
+            }
+        }
         if label.0 != text {
             label.0 = text;
         }

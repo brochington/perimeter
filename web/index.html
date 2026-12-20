@@ -27,15 +27,38 @@
         <div><span>Core <span id="hp">100%</span></span><span>Kills <span id="kills">00</span></span></div>
       </section>
       <div id="metrics" hidden></div>
+      <div id="field" hidden><span id="count"></span> parts &nbsp; / &nbsp; <span id="scrap"></span> scrap</div>
       <div class="meta"><span id="cache"></span><span id="storage"></span></div>
     </div>
     <nav>
+      <button id="build" data-edit="15" title="Build (B)">Build</button>
       <button id="install" hidden>Install</button>
       <button id="fullscreen" aria-label="Toggle fullscreen" hidden>
         <svg viewBox="0 0 22 22" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 8V2h6m6 0h6v6m0 6v6h-6m-6 0H2v-6"/></svg>
       </button>
     </nav>
   </header>
+  <section id="workshop" hidden aria-label="Tower workshop">
+    <div class="work-head">
+      <h2><i></i> Build</h2>
+      <span class="balance">CR <span id="credits"></span></span>
+      <button data-edit="15" id="done">Done</button>
+    </div>
+    <div id="catalog" aria-label="Parts"></div>
+    <div class="tools">
+      <div class="tool-title"><span id="part"></span><span id="health"></span></div>
+      <div id="guide">Select a socket or use Next</div>
+      <div id="mount" role="status"></div>
+      <div class="edits">
+        <button id="next" data-edit="14" title="Next socket (N)">Next</button>
+        <button id="rotate" data-edit="9" title="Rotate (Q)">Rotate</button>
+        <button id="remove" data-edit="12" title="Toggle removal (X)">Remove</button>
+        <button id="undo" data-edit="10" title="Undo (Z)">Undo</button>
+        <button id="redo" data-edit="11" title="Redo (Y)">Redo</button>
+        <button id="place" data-edit="13" title="Confirm (Space)">Install</button>
+      </div>
+    </div>
+  </section>
   <div class="command">
     <span id="hint">Keep drones in the yellow arc</span>
     <button id="action" title="Enter">Start wave</button>

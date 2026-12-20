@@ -4,6 +4,77 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const url = process.argv[2] || "http://127.0.0.1:4173/";
 
+async function workshop(page, cdp) {
+    const button = id => page.locator("#" + id);
+    const choose = async n => {
+        await page.locator(`#catalog [data-edit="${n}"]`).click();
+        await page.waitForSelector(`#catalog [data-edit="${n}"][aria-pressed="true"]`);
+    };
+    const budget = n => page.waitForFunction(value =>
+        document.querySelector("#credits").textContent === String(value), n, {timeout:3500});
+    const purchase = async n => {
+        await button("place").click({timeout:3000});
+        await budget(n);
+    };
+    await button("build").click();
+    await budget(240);
+    await choose(2);
+    await page.mouse.click(633,408);
+    await purchase(224);
+    await choose(4);
+    await purchase(209);
+    await choose(1);
+    await purchase(199);
+    await choose(8);
+    await button("rotate").click();
+    await purchase(139);
+    await choose(7);
+    await purchase(109);
+    await page.screenshot({path:"target/workshop.png"});
+    await button("undo").click();
+    await budget(139);
+    await button("redo").click();
+    await budget(109);
+    await cdp.send("Emulation.setTouchEmulationEnabled", {enabled:true, maxTouchPoints:5});
+    for (const [width,height] of [[390,844],[844,390],[568,320]]) {
+        await page.setViewportSize({width,height});
+        await page.waitForTimeout(250);
+        await page.screenshot({path:"target/workshop-"+width+".png"});
+    }
+    const tap = async id => {
+        const {x,y,width,height} = await button(id).boundingBox();
+        await cdp.send("Input.dispatchTouchEvent", {type:"touchStart",touchPoints:[{x:x+width/2,y:y+height/2}]});
+        await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
+    };
+    await tap("undo");
+    await budget(139);
+    await tap("redo");
+    await budget(109);
+    // Tap the T-joint seven mesh units down the southeast arm. Its beam and
+    // armor should detach with it. The surface gun on the long beam stays.
+    await tap("remove");
+    await page.waitForSelector('#remove[aria-pressed="true"]');
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchStart",touchPoints:[{x:333.5,y:209.5}]});
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
+    await page.waitForTimeout(120);
+    await tap("place");
+    await budget(164);
+    await tap("undo");
+    await budget(109);
+    await tap("done");
+    await page.waitForSelector("#workshop",{state:"hidden"});
+    await tap("action");
+    await page.waitForFunction(() => document.querySelector("#action").textContent === "Pause");
+    await page.waitForTimeout(600);
+    await page.screenshot({path:"target/built.png"});
+    await cdp.send("Emulation.setTouchEmulationEnabled", {enabled:false});
+    await page.setViewportSize({width:1200,height:750});
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("#loading").hidden);
+    await page.waitForTimeout(400);
+    console.log("Construction, three mount types, budget, undo, redo and mobile combat launch OK");
+}
+
 async function launch(profile, offline = false) {
     const context = await chromium.launchPersistentContext(profile, {
         channel: "chrome", headless: true, args: ["--enable-gpu"],
@@ -50,6 +121,7 @@ async function launch(profile, offline = false) {
         assert.deepEqual((await cdp.send("Page.getInstallabilityErrors")).installabilityErrors, []);
         console.log("Bevy started, manifest and installability OK, offline cache ready");
         await page.screenshot({path: "target/desktop.png"});
+        await workshop(page,cdp);
         await page.keyboard.down("d");
         await page.waitForFunction(() => document.querySelector("#bearing").textContent !== "315°");
         await page.keyboard.up("d");

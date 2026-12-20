@@ -55,7 +55,7 @@ impl Gestures {
 }
 
 pub fn pointer(
-    window: Single<&Window>,
+    (window, editor): (Single<&Window>, Res<crate::construction::editor::Editor>),
     mouse: Res<ButtonInput<MouseButton>>,
     mut fingers: MessageReader<TouchInput>,
     scroll: Res<AccumulatedMouseScroll>,
@@ -93,6 +93,11 @@ pub fn pointer(
         pixels += now - old;
     }
     gesture.mouse_x = x;
+    if editor.open {
+        input.dragging = false;
+        input.drag_degrees = 0.;
+        return;
+    }
     input.dragging = x.is_some() || !gesture.fingers.is_empty();
     // Use logical pixels and the short edge so rotating the device keeps the same sensitivity.
     let travel = size.min_element().clamp(320., 840.);

@@ -2,7 +2,7 @@
 
 [Game design](GAME_DESIGN.md) · [Component catalog](COMPONENT_CATALOG.md) · [Blacksite art direction](concept-art/blacksite.md)
 
-**Status** — [Phase 2 controls and run instructions](README.md). Native and WebGPU builds share a playable wave, pause and retry, plus a seeded stress scene. The browser supports touch controls, installation, offline startup and a saved zoom preference. Physical phone verification, sustained performance measurements and wave checkpoints are pending.
+**Status** — [Phase 3 controls and run instructions](README.md). Native and WebGPU builds share a socket workshop, a playable wave with damage and salvage, pause and retry, plus a seeded stress scene. The browser supports touch controls, installation, offline startup and a saved zoom preference. Physical phone verification, sustained performance measurements and wave checkpoints are pending.
 
 ## 1. Decisions
 
@@ -103,6 +103,14 @@ Use Serde to load typed RON definitions. A definition describes dimensions, atta
 Validate duplicate IDs, missing references, invalid socket geometry, unsupported footprints and cyclic research prerequisites before starting a run. Keep [catalog stats](COMPONENT_CATALOG.md) provisional until the first balance pass. Ship definitions and assets together under a content revision so a restored run can identify the rules it used.
 
 ## 4. Tower construction and destruction
+
+### Phase 3 implementation
+
+The [workshop](src/construction/mod.rs) keeps a draft and a separate live layout. Mount coordinates are integers in the tower’s frame. The starter gun reserves local +X. Each installed piece has a stable ID within the layout. Matching opposite socket directions at the same position form structural links. A gun or plate has one supporting part. The editor validates preview and installation against the same layout and computes available credits from the draft. Undo and redo store layout snapshots. Parts share one generated child mesh for rendering. Combat rebuilds that mesh on damage or detachment.
+
+[Construction damage](src/construction/damage.rs) sweeps each drone through assembly space. Substeps limit outer-tip travel to 0.35 mesh units per arc segment. Contact resolution shares the projectile and core time ordering. After a destructive tick a breadth-first traversal finds unsupported parts. Each lost piece yields one scrap pickup worth a third of the catalog price rounded up. Only reentering the workshop after the wave banks that scrap.
+
+The current kit uses single mounts and typed Rust definitions. Multi-mount equipment, data loading, persistent checkpoints and the full economy are future work. The following sections describe the intended architecture as the catalog grows.
 
 ### Connectivity and motion are separate
 

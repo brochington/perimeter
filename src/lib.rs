@@ -2,6 +2,7 @@
 mod blacksite;
 mod camera;
 mod combat;
+mod construction;
 mod controls;
 mod effects;
 mod geometry;
@@ -24,7 +25,7 @@ pub fn app() -> App {
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
             title: "Perimeter   /   Blacksite     •     A/D or drag to turn   ·   Shift for precision   ·   Scroll to zoom   ·   R to reset".into(),
-            resolution: (1120, 700).into(),
+            resolution: (1440, 900).into(),
             canvas: Some("#game".into()),
             fit_canvas_to_parent: true,
             prevent_default_event_handling: false,
@@ -37,12 +38,14 @@ pub fn app() -> App {
     .insert_resource(Time::<Virtual>::from_max_delta(Duration::from_millis(100)))
     .init_resource::<BaseRotation>()
     .init_resource::<Steering>()
+    .init_resource::<construction::editor::Editor>()
     .add_systems(Startup, (setup, camera::setup, effects::setup).chain())
-    .add_systems(RunFixedMainLoop, (controls::pointer, controls::buttons)
+    .add_systems(RunFixedMainLoop, (controls::pointer, controls::buttons, construction::editor::input)
         .chain().in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop))
     .add_plugins(combat::Combat)
+    .add_systems(Update, construction::visuals::sync)
     .add_systems(Update, (camera::update, present, swivel, hud::update))
-    .add_systems(Update, (effects::attach, effects::animate).chain());
+    .add_systems(Update, (effects::attach, effects::animate, effects::scrap_pose, construction::visuals::stage_visibility).chain());
     app.world_mut().resource_mut::<combat::Encounter>().stress = stress;
     #[cfg(not(target_arch = "wasm32"))]
     app.add_systems(Startup, hud::setup);
@@ -76,7 +79,21 @@ mod web {
         #[wasm_bindgen(js_namespace = window)]
         pub fn perimeterMetrics(line: &str);
         #[wasm_bindgen(js_namespace = window)]
+        pub fn perimeterEdit() -> u32;
+        #[wasm_bindgen(js_namespace = window)]
+        pub fn perimeterWorkshop(
+            open: bool,
+            index: u32,
+            credits: u32,
+            installed: u32,
+            salvage: u32,
+            hint: &str,
+            flags: u32,
+        );
+        #[wasm_bindgen(js_namespace = window)]
         pub fn perimeterControls() -> u32;
+        #[wasm_bindgen(js_namespace = window)]
+        pub fn perimeterOrigin() -> f32;
         #[wasm_bindgen(js_namespace = window)]
         pub fn perimeterFit() -> f32;
         #[wasm_bindgen(js_namespace = window)]
@@ -98,7 +115,7 @@ fn setup(
         ..default()
     });
     commands.spawn((
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(48., 48.))),
+        Mesh3d(meshes.add(Plane3d::default().mesh().size(144., 144.))),
         MeshMaterial3d(materials.add(StandardMaterial {
             unlit: true,
             base_color_texture: Some(images.add(blacksite::ground())),

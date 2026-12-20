@@ -67,7 +67,7 @@ fn pause_freezes_motion_and_cooldowns() {
     );
     assert_eq!(count::<Round>(&mut app), 1);
     action(&mut app);
-    for _ in 0..24 {
+    for _ in 0..36 {
         app.update();
     }
     assert_eq!(app.world().resource::<Encounter>().kills, 1);
@@ -77,7 +77,7 @@ fn pause_freezes_motion_and_cooldowns() {
 fn aiming_at_each_drone_can_clear_wave_without_damage() {
     let mut app = simulation(60, false);
     action(&mut app);
-    for _ in 0..60 * 40 {
+    for _ in 0..60 * 45 {
         let world = app.world_mut();
         let nearest = world
             .query_filtered::<&Motion, With<Drone>>()
@@ -123,6 +123,8 @@ fn projectile_and_core_contacts_are_resolved_in_time_order() {
         let mut app = App::new();
         app.init_resource::<Encounter>()
             .init_resource::<stress::Metrics>()
+            .init_resource::<Workshop>()
+            .init_resource::<BaseRotation>()
             .add_systems(Update, contact::resolve);
         app.world_mut().spawn((
             Drone { hp: 8, id: 0 },
@@ -155,6 +157,8 @@ fn single_round_only_hits_first_drone_even_in_reverse_spawn_order() {
     let mut app = App::new();
     app.init_resource::<Encounter>()
         .init_resource::<stress::Metrics>()
+        .init_resource::<Workshop>()
+        .init_resource::<BaseRotation>()
         .add_systems(Update, contact::resolve);
     for (id, x) in [(0, 8.), (1, 5.)] {
         app.world_mut()
@@ -182,4 +186,34 @@ fn single_round_only_hits_first_drone_even_in_reverse_spawn_order() {
             .id,
         0
     );
+}
+
+#[test]
+fn attached_beam_stops_drone_drops_scrap_and_returns_in_workshop() {
+    let mut app = simulation(60, false);
+    let mut shop = app.world_mut().resource_mut::<Workshop>();
+    let mount = shop.draft.mounts(Kind::Beam)[0];
+    shop.install(Kind::Beam, mount, 0).unwrap();
+    action(&mut app);
+    // First socket points northeast. Place a drone on the tip.
+    let axis = direction(45.);
+    app.world_mut().spawn((
+        Drone { hp: 16, id: 99 },
+        Motion::new(axis * 4.6, -axis * DRONE_SPEED),
+    ));
+    app.update();
+    assert_eq!(app.world().resource::<Encounter>().hp, 100);
+    assert!(app.world().resource::<Workshop>().layout.parts.is_empty());
+    assert_eq!(count::<damage::Scrap>(&mut app), 1);
+    for _ in 0..90 {
+        app.update();
+    }
+    assert_eq!(app.world().resource::<Workshop>().salvaged, 4);
+    app.world_mut().resource_mut::<Encounter>().rebuild = true;
+    app.update();
+    let shop = app.world().resource::<Workshop>();
+    assert_eq!(shop.layout.parts.len(), 1);
+    assert_eq!(shop.credits(), 234);
+    assert_eq!(shop.salvaged, 0);
+    assert_eq!(app.world().resource::<Encounter>().phase, Phase::Ready);
 }

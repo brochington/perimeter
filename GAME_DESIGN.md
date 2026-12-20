@@ -84,7 +84,9 @@ Most combat should be playable with rotation alone. A bomb is a candidate for de
 
 ## 3. Combat
 
-**Phase 2 playtest.** Wave 01 has 24 inward-moving drones. A single machine gun tracks the closest drone within a 28° arc. Two hits destroy a drone. Five breaches destroy the core. Try holding the arc on one target until the second shot leaves the barrel, then turning toward the next. The encounter uses fixed lanes so that retries test the same sequence.
+**Opening encounter.** Wave 01 has 24 inward-moving drones. A single machine gun tracks the closest drone within a 28° arc. Two hits destroy a drone. Five breaches destroy the core. Try holding the arc on one target until the second shot leaves the barrel, then turning toward the next. The encounter uses fixed lanes so that retries test the same sequence.
+
+**Phase 3 playtest.** Use the [workshop controls](README.md#workshop) to compare an exposed arm with an armored one, then build a closed loop and check whether the remaining route keeps it connected. The test budget is 240 CR. The starting gun uses one of four base sockets. The first kit includes all six prototype structures plus armor and a machine gun. The workshop restores the blueprint for repeated tests. Full refunds and banked scrap are temporary playtest rules.
 
 ### Weapons and firing lanes
 

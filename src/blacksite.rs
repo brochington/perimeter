@@ -23,11 +23,11 @@ pub fn ground() -> Image {
             let u = x - 768;
             let v = y - 768;
             let radius = u * u + v * v;
-            let grid = if x % 32 == 0 || y % 32 == 0 { 3 } else { 0 };
+            let grid = if x % 64 == 0 || y % 64 == 0 { 3 } else { 0 };
             let vignette = (radius / 30000).min(18);
             // Soften the edge of the arena and bake contact shadow under the hub.
-            let distance_sq = (u - 3).pow(2) + (v - 6).pow(2);
-            let shadow = ((6000 - distance_sq) / 110).clamp(0, 23);
+            let distance_sq = (u - 1).pow(2) + (v - 2).pow(2);
+            let shadow = ((680 - distance_sq) / 13).clamp(0, 23);
             let grain = grid + (seed >> 28) as i32 - 7;
             let fade = ((768 - u.abs().max(v.abs())) / 8).min(16);
             let shade = (17 + (19 + grain - vignette) * fade / 16 - shadow).max(4) as u8;
@@ -49,8 +49,8 @@ pub fn ground() -> Image {
 
 pub fn dial() -> Mesh {
     let mut m = Steel::default();
-    for i in -10..=10 {
-        for j in -10..=10 {
+    for i in -32..=32 {
+        for j in -32..=32 {
             let p = Vec2::new(i as f32, j as f32) * 2.;
             if p.length() < 4.6 {
                 continue;

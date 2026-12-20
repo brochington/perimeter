@@ -123,3 +123,71 @@ b{margin:0 .65em;color:#8a8c8b}
 
 #damage {position:fixed; inset:0; pointer-events:none; box-shadow:inset 0 0 50px #ff2d14a0; opacity:0}
 button:disabled {opacity:.4}
+
+/* The workshop keeps the center free for socket selection. */
+#build {color:var(--yellow); border-color:var(--yellow)}
+#field {font-size:10px; color:#b8bdbf; margin-top:6px}
+#count,#scrap,.balance {color:var(--yellow)}
+.building :is(header,footer,.command) {display:none}
+.building canvas {cursor:crosshair}
+#workshop {position:fixed; inset:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left)); pointer-events:none}
+#workshop button {pointer-events:auto; touch-action:manipulation; padding:0 6px; font-size:11px}
+.work-head,.tool-title {display:flex; align-items:center; gap:20px; padding-bottom:12px; border-bottom:1px solid #535658}
+.work-head h2 {margin-right:auto; font-size:30px}
+#done {width:96px}
+.balance {font-size:18px}
+#catalog {position:absolute; left:0; bottom:0; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); width:min(70%,920px); gap:4px}
+#catalog button {padding:10px 0; line-height:1.6; background:#151719ef; color:#c1c5c7; border-color:#54585a; font-size:clamp(9px,.85vw,12px); letter-spacing:.02em}
+#catalog svg {display:block; width:54px; max-width:86%; height:38px; margin:0 auto 7px}
+#catalog small {display:block; font-size:10px; color:var(--yellow)}
+#catalog button:is([aria-pressed=true],:focus-visible), #remove[aria-pressed=true] {border-color:var(--yellow); color:var(--yellow); background:#35311a; box-shadow:inset 0 -3px var(--yellow)}
+.tools {position:absolute; right:0; bottom:0; width:28%; max-width:310px; color:#c9ccce; background:#141618ed; padding:15px; border-top:2px solid var(--yellow)}
+.tool-title {justify-content:space-between}
+#part {color:white; font:900 18px/1.2 'Helvetica Neue',Arial,sans-serif}
+#guide,#mount {font-size:10px; letter-spacing:.05em; margin:10px 0}
+#mount {color:var(--yellow)}
+#mount.error {color:#ff6954}
+.edits {display:grid; grid-template-columns:repeat(3,1fr); gap:4px}
+#place {grid-column:span 3; background:var(--yellow); border-color:var(--yellow); color:#121416}
+#undo {grid-column:span 2}
+@media(max-width:970px) {
+  #workshop button {font-size:10px; padding:0 3px; letter-spacing:0}
+  .tools {padding:8px; width:220px}
+  #catalog {grid-template-columns:repeat(4,1fr); width: min(43%,340px)}
+  #catalog button {padding:4px 0; font-size:9px}
+  #catalog svg {height:26px; margin-bottom:2px}
+  #install {padding:0 7px}
+}
+@media(max-width:640px) and (orientation:portrait) {
+  #catalog {width:100%; bottom:140px}
+  #catalog svg {display:none}
+  .tools {width:100%; max-width:none; height:133px; padding:4px}
+  .tool-title,#guide {display:none}
+  #mount {text-align:center; margin:5px}
+  .edits {grid-template-columns:repeat(6,1fr)}
+  .edits button {grid-column:span 2}
+  #undo,#redo {grid-column:span 1}
+  #place {grid-column:span 4}
+  .work-head {gap:8px}
+  .work-head h2 {font-size:24px}
+  #done {width:76px}
+  #workshop {inset:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+}
+@media(orientation:landscape) and (max-height:540px) {
+  #workshop {inset:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  .work-head {padding:0; border:0}
+  .work-head h2 {font-size:20px}
+  #catalog {grid-template-columns:repeat(2,1fr); width:148px; gap:2px}
+  #catalog svg,.tool-title,#guide {display:none}
+  #catalog button {padding:3px 0; font-size:10px}
+  .tools {width:164px; padding:4px}
+  .edits {grid-template-columns:repeat(2,1fr); gap:3px}
+  #undo {grid-column:span 1}
+  #place {grid-column:span 2}
+  #mount {margin:4px 0; font-size:9px}
+}
+@media(max-width:470px) {
+  nav {gap:5px}
+  #build {padding:0 10px; font-size:10px}
+  #install {position:absolute; top:52px; right:0}
+}

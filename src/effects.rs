@@ -2,6 +2,7 @@
 use crate::{
     Tower, blacksite,
     combat::{Burst, Drone, Encounter, Impact, Motion, Phase, stress},
+    construction::damage::Scrap,
 };
 use bevy::prelude::*;
 
@@ -10,6 +11,7 @@ pub struct Art {
     paint: Handle<StandardMaterial>,
     drone: Handle<Mesh>,
     shot: Handle<Mesh>,
+    scrap: Handle<Mesh>,
     sparks: Handle<Mesh>,
     damage: Handle<Mesh>,
 }
@@ -53,6 +55,7 @@ pub fn setup(
         paint,
         drone: meshes.add(blacksite::drone()),
         shot: meshes.add(blacksite::tracer()),
+        scrap: meshes.add(blacksite::stress_marker(false)),
         sparks: meshes.add(blacksite::sparks(false)),
         damage: meshes.add(blacksite::sparks(true)),
     });
@@ -64,6 +67,7 @@ pub fn attach(
     mut commands: Commands,
     art: Res<Art>,
     moving: Query<(Entity, Has<Drone>), UnrenderedBody>,
+    scraps: Query<Entity, (With<Scrap>, Without<Mesh3d>)>,
     bursts: Query<(Entity, &Burst), Without<Mesh3d>>,
 ) {
     let mut add = |entity: Entity, mesh: &Handle<Mesh>| {
@@ -71,6 +75,9 @@ pub fn attach(
             .entity(entity)
             .insert((Mesh3d(mesh.clone()), MeshMaterial3d(art.paint.clone())));
     };
+    for entity in &scraps {
+        add(entity, &art.scrap);
+    }
     for (entity, drone) in &moving {
         add(entity, if drone { &art.drone } else { &art.shot });
     }
@@ -114,5 +121,13 @@ pub fn animate(
         pose.translation = Vec3::new(burst.pos.x, 0., burst.pos.y);
         pose.scale = Vec3::new(scale, 1., scale);
         pose.rotation = Quat::from_rotation_y(burst.pos.to_angle());
+    }
+}
+
+pub fn scrap_pose(mut drops: Query<(&Scrap, &mut Transform)>) {
+    for (scrap, mut pose) in &mut drops {
+        pose.translation = Vec3::new(scrap.pos.x, 0.68, scrap.pos.y);
+        pose.rotation = Quat::from_rotation_y(scrap.age as f32 * 0.04);
+        pose.scale = Vec3::splat(1.45);
     }
 }

@@ -22,6 +22,7 @@ pub struct BaseRotation {
     bearing: f32,
     speed: f32,
     last_step: f32,
+    pub sweep: f32,
 }
 
 impl Default for BaseRotation {
@@ -30,6 +31,7 @@ impl Default for BaseRotation {
             bearing: START,
             speed: 0.,
             last_step: 0.,
+            sweep: 0.,
         }
     }
 }
@@ -49,6 +51,7 @@ impl BaseRotation {
         if steering.dragging || drag != 0. {
             // Absolute displacement belongs to one tick, even on a slow frame.
             self.stop();
+            self.sweep = drag;
             self.bearing = (self.bearing + drag).rem_euclid(360.);
             return;
         }
@@ -75,6 +78,7 @@ impl BaseRotation {
         };
         self.speed = self.speed.move_towards(target, rate * dt);
         self.last_step = self.speed * dt;
+        self.sweep = self.last_step;
         self.bearing = (self.bearing + self.last_step).rem_euclid(360.);
     }
 
