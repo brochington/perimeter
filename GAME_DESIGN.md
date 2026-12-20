@@ -73,14 +73,18 @@ Different bases should offer different construction opportunities from the first
 
 | Action | Desktop browser | Mobile browser |
 | --- | --- | --- |
-| Turn left or right | A/D or left/right arrows | Horizontal drag or left/right touch zones |
-| Zoom | Mouse wheel | Pinch |
+| Turn left or right | A/D or arrow keys, Shift for fine aim, horizontal drag | Horizontal drag or hold the curved arrow buttons |
+| Zoom | Mouse wheel or + and − | Pinch |
+| Reset bearing and zoom | R | Reset button |
+| Start, pause, resume or replay the encounter | Enter | Wave action button |
 | Trigger a special ability | Space or an on-screen control | Dedicated touch button |
 | Select and position parts | Click or drag to a socket | Tap or drag to a socket |
 
-Most combat should be playable with rotation alone. A bomb is a candidate for deliberate manual activation. If a weapon needs a target, test mouse or touch aiming. **Open** — choose the mobile rotation gesture after testing for conflicts with zoom and ability controls.
+Most combat should be playable with rotation alone. A bomb is a candidate for deliberate manual activation. If a weapon needs a target, test mouse or touch aiming. **Open** — test the placement of ability controls alongside the turn buttons during combat.
 
 ## 3. Combat
+
+**Phase 2 playtest.** Wave 01 has 24 inward-moving drones. A single machine gun tracks the closest drone within a 28° arc. Two hits destroy a drone. Five breaches destroy the core. Try holding the arc on one target until the second shot leaves the barrel, then turning toward the next. The encounter uses fixed lanes so that retries test the same sequence.
 
 ### Weapons and firing lanes
 

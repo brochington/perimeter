@@ -23,11 +23,11 @@ pub fn ground() -> Image {
             let u = x - 768;
             let v = y - 768;
             let radius = u * u + v * v;
-            let grid = if x % 64 == 0 || y % 64 == 0 { 3 } else { 0 };
-            let vignette = (radius / 23500).min(18);
+            let grid = if x % 32 == 0 || y % 32 == 0 { 3 } else { 0 };
+            let vignette = (radius / 30000).min(18);
             // Soften the edge of the arena and bake contact shadow under the hub.
-            let distance_sq = (u - 6).pow(2) + (v - 11).pow(2);
-            let shadow = ((23900 - distance_sq) / 440).clamp(0, 23);
+            let distance_sq = (u - 3).pow(2) + (v - 6).pow(2);
+            let shadow = ((6000 - distance_sq) / 110).clamp(0, 23);
             let grain = grid + (seed >> 28) as i32 - 7;
             let fade = ((768 - u.abs().max(v.abs())) / 8).min(16);
             let shade = (17 + (19 + grain - vignette) * fade / 16 - shadow).max(4) as u8;
@@ -61,7 +61,7 @@ pub fn dial() -> Mesh {
         }
     }
     for r in [3.18, 4.22] {
-        m.arc(r, 0.012, 0., TAU, 0.014, 0x494b4d);
+        m.arc(r, 0.022, 0., TAU, 0.014, 0x494b4d);
     }
     for i in 0..180 {
         let a = TAU * i as f32 / 180.;
@@ -224,6 +224,22 @@ pub fn frame() -> Mesh {
             c,
         );
     }
+    // The ticks frame the starter gun's tracking arc.
+    let arc = crate::combat::TRACK.to_radians();
+    m.arc(4.33, 0.045, -arc, arc * 2., 0.032, 0xffda16);
+    for a in [-arc, arc] {
+        let axis = dir(a);
+        m.bar(axis * 4.08, axis * 4.54, 0.055, 0.04, YELLOW);
+        for i in 0..10 {
+            let r = 4.84 + i as f32 * 0.39;
+            m.bar(axis * r, axis * (r + 0.15), 0.028, 0.03, 0x877937);
+        }
+    }
+    m.build()
+}
+
+pub fn gun() -> Mesh {
+    let mut m = Steel::default();
     let x = Vec2::X;
     m.bar(x * 1.91, x * 3.43, 0.56, 0.18, INK);
     m.bar(x * 2.02, x * 3.37, 0.43, 0.197, STEEL);
@@ -262,5 +278,115 @@ pub fn frame() -> Mesh {
         0.,
         YELLOW,
     );
+    m.build()
+}
+
+// Enemy noses point down local +X. Offset shadow, exhaust and red chevrons
+// stay in one mesh so that the stress scene can batch identical instances.
+pub fn drone() -> Mesh {
+    let mut m = Steel::default();
+    let v = Vec2::new;
+    m.plate(
+        &[v(0.68, 0.12), v(-0.53, 0.55), v(-0.37, -0.24)],
+        0.04,
+        0.,
+        INK,
+    );
+    for side in [-1., 1.] {
+        let p = |x, y: f32| v(x, y * side);
+        m.bar(p(-0.4, 0.18), p(-1.65, 0.25), 0.024, 0.05, 0x782722);
+        m.bar(p(-0.4, 0.18), p(-0.85, 0.21), 0.041, 0.06, 0xeb3c25);
+        m.plate(
+            &[p(0.6, 0.), p(-0.57, 0.41), p(-0.36, 0.)],
+            0.51,
+            0.16,
+            0x3a3f44,
+        );
+        m.plate(
+            &[p(0.61, 0.), p(-0.49, 0.32), p(-0.27, 0.)],
+            0.54,
+            0.15,
+            0x181a1e,
+        );
+        m.bar(p(0.53, 0.016), p(0.27, 0.093), 0.036, 0.56, 0xa4a5a7);
+        for i in 0..3 {
+            let x = 0.29 - i as f32 * 0.19;
+            m.bar(
+                p(x, -0.018),
+                p(x - 0.18, 0.133 + 0.04 * i as f32),
+                0.105,
+                0.57,
+                0x9c1113,
+            );
+            m.bar(
+                p(x, 0.),
+                p(x - 0.15, 0.122 + 0.04 * i as f32),
+                0.065,
+                0.59,
+                0xff3924,
+            );
+        }
+    }
+    m.build()
+}
+
+pub fn tracer() -> Mesh {
+    let mut m = Steel::default();
+    for (i, (len, width, color)) in [
+        (1.48, 0.055, 0x986c0c),
+        (0.94, 0.11, YELLOW),
+        (0.54, 0.06, 0xfffbd7),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        m.bar(
+            Vec2::NEG_X * len,
+            Vec2::X * 0.06,
+            width,
+            0.63 + i as f32 * 0.01,
+            color,
+        );
+    }
+    m.build()
+}
+
+pub fn sparks(red: bool) -> Mesh {
+    let mut m = Steel::default();
+    for i in 0..19 {
+        let d = dir(i as f32 * 2.4);
+        let r = 0.32 + (i * 7 % 13) as f32 * 0.056;
+        let color = if red {
+            0xff3020
+        } else if i % 3 == 0 {
+            0xffed80
+        } else {
+            0xff8822
+        };
+        m.bar(d * r * 0.48, d * r, 0.038, 0.7, color);
+    }
+    m.disk(O, 0.22, 0.72, if red { 0xff3528 } else { YELLOW });
+    m.disk(O, 0.105, 0.74, 0xffffe2);
+    m.build()
+}
+
+pub fn stress_marker(part: bool) -> Mesh {
+    let mut m = Steel::default();
+    if part {
+        m.bar(Vec2::NEG_X * 0.49, Vec2::X * 0.49, 0.6, 0.091, STEEL);
+        m.bar(Vec2::NEG_X * 0.35, Vec2::X * 0.35, 0.31, 0.095, INK);
+    } else {
+        m.plate(
+            &[
+                Vec2::X * 0.25,
+                Vec2::Y * 0.25,
+                Vec2::NEG_X * 0.25,
+                Vec2::NEG_Y * 0.25,
+            ],
+            0.11,
+            0.18,
+            0x96bcc2,
+        );
+    }
     m.build()
 }

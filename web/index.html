@@ -12,6 +12,7 @@
 </head>
 <body>
   <main><canvas id="game" aria-label="Blacksite rotor. Drag horizontally to turn. Pinch or scroll to zoom." tabindex="0"></canvas></main>
+  <div id="damage"></div>
   <aside id="loading" role="status">
     <div class="stripe"></div>
     <h2 id="status">Checking WebGPU</h2>
@@ -19,7 +20,15 @@
     <button id="retry" hidden>Retry</button>
   </aside>
   <header>
-    <div><h1>PERIMETER</h1><div class="sub"><i></i> Blacksite &nbsp;/&nbsp; 00</div></div>
+    <div><h1>PERIMETER</h1><div class="sub"><i></i> Blacksite</div>
+      <section class="combat">
+        <div><span id="phase" aria-live="polite">Wave 01</span><span id="progress">00 / 24</span></div>
+        <div class="track"><div id="fill"></div></div>
+        <div><span>Core <span id="hp">100%</span></span><span>Kills <span id="kills">00</span></span></div>
+      </section>
+      <div id="metrics" hidden></div>
+      <div class="meta"><span id="cache"></span><span id="storage"></span></div>
+    </div>
     <nav>
       <button id="install" hidden>Install</button>
       <button id="fullscreen" aria-label="Toggle fullscreen" hidden>
@@ -27,13 +36,26 @@
       </button>
     </nav>
   </header>
+  <div class="command">
+    <span id="hint">Keep drones in the yellow arc</span>
+    <button id="action" title="Enter">Start wave</button>
+  </div>
   <footer>
-    <div class="guide">
-      <div class="desktop"><kbd>A</kbd> <kbd>D</kbd> Rotate <b> / </b> Scroll to zoom <b> / </b> <kbd>R</kbd> Reset</div>
-      <div class="touch">Drag to rotate <b>/</b> Pinch to zoom</div>
-      <div class="meta"><span id="cache"></span><span id="storage"></span></div>
+    <div class="desktop">
+      <div><kbd>A</kbd> <kbd>D</kbd> Turn <b>/</b> <kbd>Shift</kbd> Fine aim</div>
+      <div>Drag to turn <b>/</b> Scroll to zoom</div>
     </div>
-    <div class="readout">Bearing<strong id="bearing">—</strong></div>
+    <button id="left" class="turn" aria-label="Hold to turn counterclockwise">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 14a10 10 0 1 1 3 9M5 5v10h10"/></svg>
+    </button>
+    <div class="readout">
+      <div class="touch">Drag to turn · Pinch to zoom</div>
+      <div class="bearing">Bearing<strong id="bearing">—</strong></div>
+      <button id="reset" title="Reset bearing and zoom (R)" aria-label="Reset bearing and zoom">Reset</button>
+    </div>
+    <button id="right" class="turn" aria-label="Hold to turn clockwise">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 14a10 10 0 1 1 3 9M5 5v10h10"/></svg>
+    </button>
   </footer>
   <script type="module" src="./bootstrap.js"></script>
 </body>

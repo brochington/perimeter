@@ -2,7 +2,7 @@
   "id":"./",
   "name":"Perimeter",
   "short_name":"Perimeter",
-  "description":"Inspect the Blacksite rotor in Perimeter's WebGPU preview.",
+  "description":"Control the Blacksite base in Perimeter's WebGPU preview.",
   "start_url":"./",
   "scope":"./",
   "display":"standalone",

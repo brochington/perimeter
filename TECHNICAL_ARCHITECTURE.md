@@ -2,7 +2,7 @@
 
 [Game design](GAME_DESIGN.md) · [Component catalog](COMPONENT_CATALOG.md) · [Blacksite art direction](concept-art/blacksite.md)
 
-**Status** — [Phase 0 preview and run instructions](README.md). The native and WebGPU builds share a Bevy inspection scene. The browser shell supports installation, offline startup and a saved zoom preference. The simulation, wave checkpoints and performance budgets below remain plans. Physical phone verification is pending.
+**Status** — [Phase 2 controls and run instructions](README.md). Native and WebGPU builds share a playable wave, pause and retry, plus a seeded stress scene. The browser supports touch controls, installation, offline startup and a saved zoom preference. Physical phone verification, sustained performance measurements and wave checkpoints are pending.
 
 ## 1. Decisions
 
@@ -140,6 +140,12 @@ Run gameplay in Bevy's `FixedUpdate` at a proposed **60 Hz**. Sample input befor
 Declare system ordering where one step reads another's results. Make newly spawned attacks and destroyed entities visible at the intended schedule boundaries. Process core defeat before granting a wave-clear reward. End a wave only after spawning is finished and remaining threats are cleared.
 
 Use separate seeded random streams for waves, combat and the store. Save their state at the checkpoint. Cosmetic randomness should never change the next enemy group or shop offer.
+
+### First encounter implementation
+
+The [combat plugin](src/combat/mod.rs) uses fixed ticks and authored spawn times. One catalog unit spans two mesh coordinates. The gun scans for the nearest drone inside its bearing arc. Drone and projectile entities keep their previous and current positions. The [collision system](src/combat/contact.rs) indexes drone centers in a spatial hash and expands each projectile query by both radii and the largest drone displacement that tick. It sorts swept circle contacts by impact time and stable spawn IDs. Friendly shots win a tie with the core. A round is spent on its first live target.
+
+The [stress scene](src/combat/stress.rs) derives replacement positions from slot and tick. Its parts and pickups are render proxies until their gameplay systems exist. The overlay samples frame, combat and contact time. Draw-call instrumentation is still planned.
 
 ### Custom 2D collision system
 
